@@ -42,7 +42,13 @@ class MoERouter(nn.Module):
 
         probs = torch.softmax(logits, dim=-1)
         topk_probs, topk_indices = torch.topk(probs, k=self.topk, dim=-1)
-        topk_weights = topk_probs / (topk_probs.sum(dim=-1, keepdim=True) + 1e-9)
+        if self.topk == 1:
+            # renormalizing a single prob always gives ~1.0, which cuts the router off from
+            # the task loss, so using 1.0 in forward and the soft prob's gradient in backward
+            hard = torch.ones_like(topk_probs)
+            topk_weights = hard + (topk_probs - topk_probs.detach())
+        else:
+            topk_weights = topk_probs / (topk_probs.sum(dim=-1, keepdim=True) + 1e-9)
         return RouterOutput(topk_weights, topk_indices)
 
     @property
