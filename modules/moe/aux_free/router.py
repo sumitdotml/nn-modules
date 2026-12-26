@@ -35,11 +35,13 @@ class MoERouter(nn.Module):
         x_flat = x.reshape(-1, hidden_dim)  # [total_tokens, hidden_dim]
 
         logits = self.W_router(x_flat)  # [total_tokens, n_experts]
+        probs = torch.softmax(logits, dim=-1)
+
+        # using the bias only to pick the experts, their weights come from the unbiased probs
         if bias is not None:
             logits = logits + bias.to(dtype=logits.dtype, device=logits.device)
-
-        probs = torch.softmax(logits, dim=-1)
-        topk_probs, topk_indices = torch.topk(probs, k=self.topk, dim=-1)
+        _, topk_indices = torch.topk(logits, k=self.topk, dim=-1)
+        topk_probs = probs.gather(-1, topk_indices)
         if self.topk == 1:
             # renormalizing a single prob always gives ~1.0, which cuts the router off from
             # the task loss, so using 1.0 in forward and the soft prob's gradient in backward
