@@ -7,6 +7,9 @@ so we don't have to pick config "modes" inside a single implementation.
 
 ## Variants
 
+All 4 variants run a forward pass, but only `variance/` has its load balancing implemented. The
+balancing code in the other 3 is not implemented yet.
+
 - `variance/`: variance-based aux loss baseline ([README](variance/README.md))
   - Common use: simple baseline / experimentation (not recommended for production)
 - `switch/`: Switch-style aux loss (Switch Transformer / GShard / Mixtral family) ([README](switch/README.md))
